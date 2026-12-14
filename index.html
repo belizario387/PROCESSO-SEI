@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle Inteligente de Processos SEI-RJ — 12º BPM (PMERJ)</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<style>
+  :root {
+    --navy: #0f2537;
+    --navy-light: #1a3a54;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --slate: #475569;
+    --border: #cbd5e1;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --green: #15803d;
+    --green-bg: #dcfce7;
+    --amber: #b45309;
+    --amber-bg: #fef3c7;
+    --red: #b91c1c;
+    --red-bg: #fee2e2;
+    --purple: #6d28d9;
+    --purple-bg: #ede9fe;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+  body { margin: 0; background: var(--bg); color: #0f172a; font-size: 13px; }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    color: #fff; padding: 14px 20px; display: flex; flex-wrap: wrap;
+    align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 3px solid #eab308;
+  }
+  .brand h1 { margin: 0; font-size: 16.5px; letter-spacing: 0.2px; }
+  .brand p { margin: 2px 0 0; font-size: 11px; color: #cbd5e1; }
+  .header-actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  button {
+    cursor: pointer; border: none; border-radius: 6px; padding: 7px 12px;
+    font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+    transition: all 0.14s ease;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-primary:hover { background: var(--blue-dark); }
+  .btn-success { background: #16a34a; color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-warning { background: #eab308; color: #0f172a; }
+  .btn-warning:hover { background: #ca8a04; }
+  .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--border); }
+  .btn-outline:hover { background: #f8fafc; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-danger:hover { background: #b91c1c; }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  .btn-copy {
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+    padding: 2px 6px; font-size: 10.5px; border-radius: 4px;
+  }
+  .btn-copy:hover { background: #dbeafe; }
+
+  nav.tabs {
+    background: #fff; border-bottom: 1px solid var(--border); padding: 0 20px;
+    display: flex; gap: 3px; overflow-x: auto;
+  }
+  nav.tabs button {
+    background: transparent; color: var(--slate); border-radius: 0;
+    padding: 10px 14px; border-bottom: 3px solid transparent; font-size: 12px; white-space: nowrap;
+  }
+  nav.tabs button.active {
+    color: var(--blue); border-bottom-color: var(--blue); background: #f8fafc;
+  }
+
+  .container { max-width: 1620px; margin: 0 auto; padding: 14px 18px; }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 11px; margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card); border-radius: 8px; padding: 11px 14px;
+    border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    cursor: pointer; transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+  .kpi:hover { border-color: var(--blue); transform: translateY(-1px); }
+  .kpi .lbl { font-size: 10.5px; color: var(--slate); text-transform: uppercase; font-weight: 700; }
+  .kpi .val { font-size: 20px; font-weight: 700; color: var(--navy); margin-top: 3px; }
+  .kpi .sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+  .card {
+    background: var(--card); border-radius: 8px; border: 1px solid var(--border);
+    padding: 14px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  }
+  .filters {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 9px; align-items: end;
+  }
+  .field label { display: block; font-size: 11px; font-weight: 600; color: var(--slate); margin-bottom: 3px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 6.5px 9px; border: 1px solid var(--border); border-radius: 5px;
+    font-size: 12px; background: #fff;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(37,99,235,0.14);
+  }
+
+  .table-wrap { overflow-x: auto; max-height: 62vh; border: 1px solid var(--border); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    position: sticky; top: 0; background: var(--navy); color: #fff;
+    padding: 8px 9px; text-align: left; font-weight: 600; white-space: nowrap; z-index: 2;
+  }
+  tbody td { padding: 7px 9px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+  tbody tr:nth-child(even) { background: #f8fafc; }
+  tbody tr:hover { background: #eff6ff; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .center { text-align: center; }
+
+  .badge {
+    display: inline-block; padding: 2.5px 8px; border-radius: 99px;
+    font-size: 10.5px; font-weight: 600; white-space: nowrap;
+  }
+  .b-green { background: var(--green-bg); color: var(--green); }
+  .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .b-red { background: var(--red-bg); color: var(--red); }
+  .b-blue { background: #dbeafe; color: #1e40af; }
+  .b-purple { background: var(--purple-bg); color: var(--purple); }
+  .b-gray { background: #e2e8f0; color: #334155; }
+
+  /* Kanban Board */
+  .kanban-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px;
+  }
+  .kanban-col {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; max-height: 70vh; overflow-y: auto;
+  }
+  .kanban-col h3 {
+    margin: 0 0 10px; font-size: 12.5px; padding-bottom: 6px;
+    border-bottom: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+  }
+  .k-card {
+    background: #fff; border: 1px solid #cbd5e1; border-left: 4px solid var(--blue);
+    border-radius: 6px; padding: 9px 10px; margin-bottom: 8px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+  }
+  .k-card.pend { border-left-color: #d97706; }
+  .k-card.conc { border-left-color: #16a34a; }
+  .k-card.sem { border-left-color: #64748b; }
+  .k-card-top { display: flex; justify-content: space-between; align-items: center; gap: 5px; margin-bottom: 4px; }
+  .k-card-title { font-weight: 700; color: var(--navy); font-size: 12px; margin-bottom: 4px; }
+  .k-card-meta { font-size: 11px; color: var(--slate); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+    z-index: 50; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 10px; width: 100%; max-width: 880px;
+    max-height: 92vh; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.22);
+  }
+  .modal-header {
+    background: var(--navy); color: #fff; padding: 12px 18px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-header h2 { margin: 0; font-size: 15px; }
+  .modal-body { padding: 15px 18px; overflow-y: auto; }
+  .modal-footer {
+    padding: 11px 18px; background: #f8fafc; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+  .hidden { display: none !important; }
+  .toolbar-row {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 10px; margin-bottom: 10px;
+  }
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #0f2537; color: #fff;
+    padding: 9px 15px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    box-shadow: 0 10px 15px -3px rgba(0,0,0,0.25); z-index: 99; display: none;
+    border-left: 4px solid #eab308;
+  }
+  @media print {
+    header, nav.tabs, .kpi-grid, .filters, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { border: none; box-shadow: none; padding: 0; }
+    .table-wrap { max-height: none; overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>📂 CONTROLE DE PROCESSOS SEI-RJ — 12º BPM (ALMOXARIFADO / P4)</h1>
+    <p>Gestão Unificada (2018–2026) • Meus Processos • Recebidos • Modelos SEI • Termos &amp; Minutas • Equipamentos TIC • Exportação Excel Completa</p>
+  </div>
+  <div class="header-actions">
+    <button class="btn-warning" onclick="abrirModalProcesso()">➕ Novo Processo SEI</button>
+    <button class="btn-success" onclick="exportarExcelCompleto()">📥 Exportar Planilha Excel (.XLSX)</button>
+    <button class="btn-outline" onclick="exportarBackupJSON()">💾 Backup JSON</button>
+    <button class="btn-outline" onclick="document.getElementById('importJsonFile').click()">📂 Importar Backup</button>
+    <input type="file" id="importJsonFile" accept=".json" class="hidden" onchange="importarBackupJSON(event)">
+    <button class="btn-outline no-print" onclick="window.print()">🖨️ Imprimir</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" onclick="mudarAba('aba-lista', this)">📋 Todos os Processos SEI</button>
+  <button onclick="mudarAba('aba-kanban', this)">🗂️ Painel Kanban (Por Situação)</button>
+  <button onclick="mudarAba('aba-modelos', this)">📑 SEI Modelos &amp; Referências</button>
+  <button onclick="mudarAba('aba-termos', this)">📝 Nº de Termo &amp; Minutas</button>
+  <button onclick="mudarAba('aba-prazos', this)">⏱️ Prazos Res. SEPM 9717/2026</button>
+</nav>
+
+<div class="container">
+  <!-- KPIs CLICÁVEIS -->
+  <div class="kpi-grid">
+    <div class="kpi" onclick="filtrarPorStatusRapido('')">
+      <div class="lbl">Total de Processos</div>
+      <div class="val" id="kpiTotal">0</div>
+      <div class="sub" id="kpiExibindo">Exibindo 0 registros</div>
+    </div>
+    <div class="kpi" onclick="filtrarPorStatusRapido('Pendente / Aguardando')">
+      <div class="lbl">⏳ Pendentes / Óbices / Aguardando</div>
+      <div class="val" id="kpiPendentes" style="color:#b45309;">0</div>
+      <div class="sub">Clique para filtrar pendências</div>
+    </div>
+    <div class="kpi" onclick="filtrarPorStatusRapido('Em Tramitação')">
+      <div class="lbl">🔄 Em Tramitação</div>
+      <div class="val" id="kpiTramitacao" style="color:#1d4ed8;">0</div>
+      <div class="sub">Em andamento / análise</div>
+    </div>
+    <div class="kpi" onclick="filtrarPorStatusRapido('Concluído / Publicado')">
+      <div class="lbl">✅ Homologados / Publicados</div>
+      <div class="val" id="kpiConcluidos" style="color:#15803d;">0</div>
+      <div class="sub">BOL PM / BRMB / Recebidos</div>
+    </div>
+    <div class="kpi" onclick="filtrarPorStatusRapido('Sem Status Definido')">
+      <div class="lbl">📝 Sem Situação Preenchida</div>
+      <div class="val" id="kpiSemStatus" style="color:#475569;">0</div>
+      <div class="sub">Processos para atualizar status</div>
+    </div>
+  </div>
+
+  <!-- ABA 1: LISTA GERAL UNIFICADA -->
+  <div id="aba-lista" class="tab-panel">
+    <div class="card">
+      <div class="filters">
+        <div class="field" style="grid-column: span 2;">
+          <label>🔎 Busca Rápida (Nº Processo SEI-35..., Nº Documento SEI, Descrição, Destino, Situação, BOL PM)</label>
+          <input type="text" id="filtroBusca" placeholder="Ex: 350023, 350030, Prestação de Contas, DPAT, DBAST, Fuzil, VTR, Major..." oninput="renderizarTabela()">
+        </div>
+        <div class="field">
+          <label>Origem / Aba</label>
+          <select id="filtroOrigem" onchange="renderizarTabela()">
+            <option value="">Todas as Origens</option>
+            <option value="Meus Processos (12º BPM)">Meus Processos (12º BPM)</option>
+            <option value="Recebido">Processos Recebidos</option>
+            <option value="Expedido / Histórico">Histórico (2018–2021)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Ano</label>
+          <select id="filtroAno" onchange="renderizarTabela()">
+            <option value="">Todos os Anos</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Status Geral</label>
+          <select id="filtroStatus" onchange="renderizarTabela()">
+            <option value="">Todos os Status</option>
+            <option value="Pendente / Aguardando">Pendente / Aguardando</option>
+            <option value="Em Tramitação">Em Tramitação</option>
+            <option value="Concluído / Publicado">Concluído / Publicado</option>
+            <option value="Sem Status Definido">Sem Status Definido</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Assunto / Categoria</label>
+          <select id="filtroCategoria" onchange="renderizarTabela()">
+            <option value="">Todas as Categorias</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Setor / Destino / Remetente</label>
+          <input type="text" id="filtroSetor" list="listaSetores" placeholder="Ex: DPAT, DBAST, CETIC..." oninput="renderizarTabela()">
+          <datalist id="listaSetores"></datalist>
+        </div>
+        <div class="field" style="display:flex; gap:6px;">
+          <button class="btn-outline" style="width:100%; justify-content:center;" onclick="limparFiltros()">Limpar Filtros</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ano</th>
+              <th>Origem</th>
+              <th style="min-width:185px;">Nº Processo SEI</th>
+              <th>Nº Doc. SEI / NA</th>
+              <th>Data</th>
+              <th>Assunto / Categoria</th>
+              <th style="min-width:250px;">Descrição do Processo</th>
+              <th>Destino / Órgão</th>
+              <th style="min-width:210px;">Situação Detalhada</th>
+              <th>Status</th>
+              <th class="center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaProcessosCorpo"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 2: PAINEL KANBAN -->
+  <div id="aba-kanban" class="tab-panel hidden">
+    <div class="card">
+      <div class="toolbar-row">
+        <div>
+          <h3 style="margin:0; color:var(--navy);">Visão Kanban por Andamento dos Processos SEI</h3>
+          <div style="font-size:11px; color:var(--slate);">Acompanhe visualmente o que está aguardando assinatura/DPat/DBAST, em tramitação ou já publicado.</div>
+        </div>
+        <input type="text" id="buscaKanban" placeholder="🔎 Filtrar cards no Kanban..." oninput="renderizarKanban()" style="padding:6px 10px; border:1px solid var(--border); border-radius:5px; width:260px;">
+      </div>
+      <div class="kanban-grid">
+        <div class="kanban-col">
+          <h3 style="color:#b45309; border-color:#f59e0b;">⏳ Pendentes / Óbices <span class="badge b-amber" id="cntKanbanPend">0</span></h3>
+          <div id="colKanbanPend"></div>
+        </div>
+        <div class="kanban-col">
+          <h3 style="color:#1d4ed8; border-color:#3b82f6;">🔄 Em Tramitação <span class="badge b-blue" id="cntKanbanTram">0</span></h3>
+          <div id="colKanbanTram"></div>
+        </div>
+        <div class="kanban-col">
+          <h3 style="color:#475569; border-color:#94a3b8;">📝 Sem Status Definido <span class="badge b-gray" id="cntKanbanSem">0</span></h3>
+          <div id="colKanbanSem"></div>
+        </div>
+        <div class="kanban-col">
+          <h3 style="color:#15803d; border-color:#22c55e;">✅ Homologados / Concluídos <span class="badge b-green" id="cntKanbanConc">0</span></h3>
+          <div id="colKanbanConc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 3: SEI MODELOS -->
+  <div id="aba-modelos" class="tab-panel hidden">
+    <div class="card">
+      <div class="toolbar-row">
+        <div>
+          <h3 style="margin:0; color:var(--navy);">Biblioteca de Processos e Documentos Modelo no SEI-RJ</h3>
+          <div style="font-size:11px; color:var(--slate);">Consulte e copie com 1 clique o número do processo ou documento SEI de referência (doação, desfazimento, achados, troca de almoxarife, prestação de contas).</div>
+        </div>
+        <div style="display:flex; gap:7px;">
+          <input type="text" id="buscaModelos" placeholder="🔎 Buscar modelo (doação, achados, troca...)" oninput="renderizarModelos()" style="padding:6px 10px; border:1px solid var(--border); border-radius:5px; width:260px;">
+          <button class="btn-primary btn-sm" onclick="abrirModalModelo()">➕ Novo Modelo SEI</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Categoria</th>
+              <th>Tipo de Modelo / Assunto</th>
+              <th>Nº Processo SEI de Referência</th>
+              <th>Nº Documento SEI</th>
+              <th class="center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaModelosCorpo"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 4: Nº DE TERMO & MINUTAS -->
+  <div id="aba-termos" class="tab-panel hidden">
+    <div class="card">
+      <div class="toolbar-row">
+        <div>
+          <h3 style="margin:0; color:var(--navy);">Controle de Numeração de Termos e Minutas (12º BPM / Almoxarifado)</h3>
+          <div style="font-size:11px; color:var(--slate);">Numeração sequencial de Termos de Recebimento, Exame de Material, Comissão de Vistoria e Minutas encaminhadas à DPat/DGTIC.</div>
+        </div>
+        <button class="btn-primary btn-sm" onclick="abrirModalTermo()">➕ Registrar Novo Termo / Minuta</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Nº Termo / Processo</th>
+              <th>Data</th>
+              <th>Unidade Emitente</th>
+              <th>Descrição</th>
+              <th>Destino</th>
+              <th class="center">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaTermosCorpo"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 6: PRAZOS LEGAIS RES. SEPM 9717/2026 -->
+  <div id="aba-prazos" class="tab-panel hidden">
+    <div class="card">
+      <h3 style="margin:0 0 10px; color:var(--navy);">Guia Rápido de Prazos e Ritos SEI-RJ (Resolução SEPM nº 9717/2026 — BOL PM 167/2026)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Procedimento / Ato Administrativo</th>
+            <th>Prazo Legal (Dias Corridos)</th>
+            <th>Base Normativa</th>
+            <th>Documentos / Observações no SEI-RJ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Lavratura do TREM / TREAMB</strong></td>
+            <td><span class="badge b-red">Até 5 dias</span></td>
+            <td>Art. 22, § 6º</td>
+            <td>Após ingresso físico do material na UOp/Almoxarifado.</td>
+          </tr>
+          <tr>
+            <td><strong>Comunicação de Extravio, Furto, Roubo ou Dano</strong></td>
+            <td><span class="badge b-red">Até 5 dias</span></td>
+            <td>Art. 18, § 3º</td>
+            <td>Autuação imediata no SEI-RJ e comunicação formal à DPat.</td>
+          </tr>
+          <tr>
+            <td><strong>Solicitação de Incorporação (MAPA-CARGA + TREM)</strong></td>
+            <td><span class="badge b-amber">Até 10 dias</span></td>
+            <td>Art. 24</td>
+            <td>Encaminhamento à DPat para atribuição do Nº Inventário SisGAB.</td>
+          </tr>
+          <tr>
+            <td><strong>Atribuição de Nº de Inventário pela DPat</strong></td>
+            <td><span class="badge b-blue">Até 15 dias</span></td>
+            <td>Art. 24, § 2º</td>
+            <td>Vedado distribuir ou colocar em uso antes do tombamento SisGAB.</td>
+          </tr>
+          <tr>
+            <td><strong>Permanência Máxima em Almoxarifado sem Incorporação</strong></td>
+            <td><span class="badge b-amber">Até 90 dias</span></td>
+            <td>Art. 24, § 6º</td>
+            <td>Limite máximo para bens novos aguardando incorporação definitiva.</td>
+          </tr>
+          <tr>
+            <td><strong>Prestação de Contas Anual (Anexos I, III, IV e IX)</strong></td>
+            <td><span class="badge b-green">Encerramento Exercício</span></td>
+            <td>Art. 27 e Art. 32</td>
+            <td>Inventário das Existências Físicas em 31/12 + Demonstrativos IN AGE 41/2017.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PROCESSO SEI -->
+<div class="modal-backdrop" id="modalProcesso">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="tituloModalProc">➕ Novo Processo SEI</h2>
+      <button class="btn-outline btn-sm" onclick="fecharModal('modalProcesso')">✕ Fechar</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pId">
+      <div class="grid-3">
+        <div class="field">
+          <label>Nº do Processo SEI *</label>
+          <input type="text" id="pNumProc" placeholder="Ex: SEI-350023/001234/2026">
+        </div>
+        <div class="field">
+          <label>Nº Documento SEI / NA</label>
+          <input type="text" id="pNumSei" placeholder="Ex: SEI nº 98765432 ou NA 123">
+        </div>
+        <div class="field">
+          <label>Data do Protocolo / Envio</label>
+          <input type="date" id="pData" oninput="atualizarAnoModal()">
+        </div>
+        <div class="field">
+          <label>Ano de Referência</label>
+          <input type="text" id="pAno" value="2026">
+        </div>
+        <div class="field">
+          <label>Tipo de Fluxo / Aba</label>
+          <select id="pTipoFluxo">
+            <option value="Meus Processos (12º BPM)">Meus Processos (12º BPM)</option>
+            <option value="Recebido">Recebido</option>
+            <option value="Expedido / Histórico">Expedido / Histórico</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Assunto / Categoria</label>
+          <select id="pCategoria">
+            <option value="Prestação de Contas / IN AGE 41">Prestação de Contas / IN AGE 41</option>
+            <option value="Inclusão / Doação / Achados">Inclusão / Doação / Achados</option>
+            <option value="Desfazimento / Baixa">Desfazimento / Baixa</option>
+            <option value="Viaturas (Inclusão/Descarga/Transf.)">Viaturas (Inclusão/Descarga/Transf.)</option>
+            <option value="Material de Consumo / Fardamento">Material de Consumo / Fardamento</option>
+            <option value="Transferência / Guia de Remessa">Transferência / Guia de Remessa</option>
+            <option value="Passagem / Designação / Pessoal">Passagem / Designação / Pessoal</option>
+            <option value="Outros Processos">Outros Processos</option>
+          </select>
+        </div>
+        <div class="field" style="grid-column: span 3;">
+          <label>Descrição / Objeto do Processo *</label>
+          <input type="text" id="pDescricao" placeholder="Ex: Solicitação de homologação de inclusão de material permanente (Beliches / TIC)...">
+        </div>
+        <div class="field">
+          <label>Destino / Órgão / Remetente</label>
+          <input type="text" id="pDestino" list="listaSetores" placeholder="Ex: DPAT, DBAST, CETIC, EMG/PM4, P/4">
+        </div>
+        <div class="field">
+          <label>Status Geral</label>
+          <select id="pStatusTag">
+            <option value="Pendente / Aguardando">⏳ Pendente / Aguardando</option>
+            <option value="Em Tramitação">🔄 Em Tramitação</option>
+            <option value="Concluído / Publicado">✅ Concluído / Publicado</option>
+            <option value="Sem Status Definido">📝 Sem Status Definido</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Prazo Limite (Alerta)</label>
+          <input type="date" id="pPrazo">
+        </div>
+        <div class="field" style="grid-column: span 3;">
+          <label>Situação Detalhada / Despacho / Publicação (BOL PM / BRMB)</label>
+          <input type="text" id="pSituacao" placeholder="Ex: AGUARDANDO ASSINATURA DO CMT / PUBLICADO BOL PM Nº ... / ÓBICE DPAT...">
+        </div>
+        <div class="field" style="grid-column: span 3;">
+          <label>Observações Internas / Responsável / Nº Doc. Auxiliar</label>
+          <input type="text" id="pObs" placeholder="Anotações internas de acompanhamento...">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="fecharModal('modalProcesso')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarProcesso()">💾 Salvar Processo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MODELO SEI -->
+<div class="modal-backdrop" id="modalModelo">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <h2>📑 Cadastrar Processo / Documento Modelo SEI</h2>
+      <button class="btn-outline btn-sm" onclick="fecharModal('modalModelo')">✕ Fechar</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid-3">
+        <div class="field" style="grid-column: span 3;"><label>Tipo de Modelo / Assunto *</label><input type="text" id="mTipo" placeholder="Ex: Solicitação de Desfazimento Res. 9717/2026"></div>
+        <div class="field"><label>Nº Processo SEI</label><input type="text" id="mProc" placeholder="SEI-350023/000000/2026"></div>
+        <div class="field"><label>Nº Documento SEI</label><input type="text" id="mSei" placeholder="SEI nº 00000000"></div>
+        <div class="field"><label>Categoria</label>
+          <select id="mCat">
+            <option value="Inclusão / Doação / Achados">Inclusão / Doação / Achados</option>
+            <option value="Desfazimento / Baixa">Desfazimento / Baixa</option>
+            <option value="Prestação de Contas / IN AGE 41">Prestação de Contas / IN AGE 41</option>
+            <option value="Passagem / Designação / Pessoal">Passagem / Designação / Pessoal</option>
+            <option value="Material de Consumo / Fardamento">Material de Consumo / Fardamento</option>
+            <option value="Outros Processos">Outros Processos</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="fecharModal('modalModelo')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarModelo()">💾 Salvar Modelo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TERMO / MINUTA -->
+<div class="modal-backdrop" id="modalTermo">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-header">
+      <h2>📝 Registrar Termo / Minuta</h2>
+      <button class="btn-outline btn-sm" onclick="fecharModal('modalTermo')">✕ Fechar</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid-3">
+        <div class="field"><label>Tipo</label>
+          <select id="tTipo"><option value="Termo Oficial">Termo Oficial</option><option value="Minuta / Exame">Minuta / Exame</option></select>
+        </div>
+        <div class="field"><label>Nº Termo / Minuta *</label><input type="text" id="tNum" placeholder="Ex: 001/2026"></div>
+        <div class="field"><label>Data</label><input type="date" id="tData"></div>
+        <div class="field" style="grid-column: span 2;"><label>Descrição *</label><input type="text" id="tDesc" placeholder="Ex: Termo de Recebimento e Exame de Material (TREM)"></div>
+        <div class="field"><label>Destino</label><input type="text" id="tDest" value="DPAT"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="fecharModal('modalTermo')">Cancelar</button>
+      <button class="btn-primary" onclick="salvarTermo()">💾 Salvar Termo</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toastMsg"></div>
+
+<script>
+const INITIAL_SEI_BUNDLE = {"processos":[{"id":1,"origemAba":"Histórico 2018","tipoFluxo":"Expedido / Histórico","ano":"2018","numSei":"SEI nº 0126833","numProcesso":"SEI-09/030/000113/2018","data":"2018-12-27","numDoc":"1991/2018","descricao":"Solicitação de Homologação de descarga de VTrs","setorDestino":"Chefe do EMG/PM4","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":2,"origemAba":"Histórico 2018","tipoFluxo":"Expedido / Histórico","ano":"2018","numSei":"SEI nº 0123652","numProcesso":"SEI-09/030/000108/2018","data":"2018-12-26","numDoc":"1988/2018","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"Diretor da DPAS","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":3,"origemAba":"Histórico 2018","tipoFluxo":"Expedido / Histórico","ano":"2018","numSei":"SEI nº 0129916","numProcesso":"SEI-09/030/000122/2018","data":"2018-12-27","numDoc":"1989/2018","descricao":"Solicitação de homologação de descarga de VTRs.","setorDestino":"Chefe do EMG/PM4","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":4,"origemAba":"Histórico 2018","tipoFluxo":"Expedido / Histórico","ano":"2018","numSei":"SEI nº 0130873","numProcesso":"SEI-09/030/000125/2018","data":"2018-12-28","numDoc":"2089/2018","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"Diretor da DPAS","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":5,"origemAba":"Histórico 2018","tipoFluxo":"Expedido / Histórico","ano":"2018","numSei":"SEI nº 0132448","numProcesso":"SEI-09/030/000126/2018","data":"2018-12-28","numDoc":"1987/2018","descricao":"Solicitação de Homologação de Inclusão de Material Permanente","setorDestino":"Diretor da DPAS","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":6,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0263525","numProcesso":"SEI-35/030/000346/2019","data":"2019-02-18","numDoc":"122/2019","descricao":"Solicitação de homologação de descarga de VTRs.","setorDestino":"Chefe do EMG/PM4","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":7,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0264520","numProcesso":"SEI-35/030/000352/2019","data":"2019-02-18","numDoc":"131/2019","descricao":"Solicitação de republicação de homologação de Inclusão de Material Permanente","setorDestino":"Diretor da Dpat","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":8,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0287968","numProcesso":"SEI-35/030/000450/2019","data":"2019-02-25","numDoc":"170/2019","descricao":"Solicitação de envio de guia de remessa","setorDestino":"CPP","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Transferência / Guia de Remessa","prazo":"","prioridade":"Normal","obs":""},{"id":9,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0335137","numProcesso":"SEI-35/030/000545/2019","data":"2019-03-15","numDoc":"218/2019","descricao":"Solicitação de envio de guia de remessa","setorDestino":"BPCHQ","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Transferência / Guia de Remessa","prazo":"","prioridade":"Normal","obs":""},{"id":10,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0472897","numProcesso":"SEI-35/030/000854/2019","data":"2019-04-25","numDoc":"527/2019","descricao":"Solicitação de homologação de inclusão de VTRs","setorDestino":"EMG/PM4","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":11,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0483287","numProcesso":"SEI-35/030/000891/2019","data":"2019-04-26","numDoc":"NA 556/2019","descricao":"Solicitação de homologação de descarga de VTRs.","setorDestino":"Chefe do EMG/PM4","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":12,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0649601","numProcesso":"SEI-35/030/001461/2019","data":"2019-06-05","numDoc":"NA1003 / 340/2019","descricao":"Remessa de documentos","setorDestino":"CMT 29º BPM","situacao":"HOMOLOGADO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":13,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0834950","numProcesso":"SEI-35/030/001911/2019","data":"2019-07-11","numDoc":"NA 1359","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"DPAT","situacao":"PUBLICADO","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":14,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0976320","numProcesso":"SEI-35/030/002457/2019","data":"2019-08-05","numDoc":"NA 1359","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"DPAT","situacao":"PUBLICADO/ BOL PM Nº 207 DE 05/11/2019","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":15,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0994928","numProcesso":"SEI-35/030/002523/2019","data":"2019-08-08","numDoc":"NA 1850","descricao":"Solicitação de transferencia","setorDestino":"dapt","situacao":"HOMOLOGADO A AUTORIZAÇÃO DE TRANS BOL PM Nº 112 DE 25/06/2020","statusTag":"Concluído / Publicado","categoria":"Transferência / Guia de Remessa","prazo":"","prioridade":"Normal","obs":""},{"id":16,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 0993285","numProcesso":"SEI-35/030/002520/2019","data":"2019-08-07","numDoc":"NA 1848","descricao":"Solicitação de homologação de descarga de VTRs.","setorDestino":"EMG/PM4","situacao":"AGUARDANDO PUBLICAÇÃO DE HOMOLOGAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":17,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1263289","numProcesso":"SEI-35/030/003069/2019","data":"2019-09-12","numDoc":"NA 2247","descricao":"ENVIO GUIA DE REMESSA PARA OCPM","setorDestino":"OCPM","situacao":"ENVIADA A 3ª E 4ª VIA DA GUIA DE REMESSA, PARA ENVIAR DPAT","statusTag":"Concluído / Publicado","categoria":"Transferência / Guia de Remessa","prazo":"","prioridade":"Normal","obs":""},{"id":18,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1395722","numProcesso":"SEI-35/030/003285/2019","data":"2019-09-27","numDoc":"NA 2369","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"dapt","situacao":"PUBLICADO/ BOL PM Nº 207 DE 05/11/2019","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":19,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1400254","numProcesso":"SEI-35/030/003303/2019","data":"2019-09-27","numDoc":"NA 2378","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"dpat","situacao":"PUBLICADO/ BOL PM Nº 207 DE 05/11/2019","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":20,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1680105","numProcesso":"SEI-35/030/003622/2019","data":"2019-10-24","numDoc":"NA 2548","descricao":"SOLICITAÇÃO DE GUIA DE REMESSA CPAM VTR 55-1743","setorDestino":"CPAM","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":21,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1712210","numProcesso":"SEI-35/030/003656/2019","data":"2019-10-29","numDoc":"NA 2556","descricao":"SOLICITAÇÃO DE AUTORIZAÇÃO","setorDestino":"dapt","situacao":"Será publicado em Bol PM.","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":22,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1717966","numProcesso":"SEI-35/030/003660/2019","data":"2019-10-30","numDoc":"NA 2558","descricao":"Solicitação de homologação de inclusão de VTRs (versa 91)","setorDestino":"PM4","situacao":"PUBLICADO/ BRMB PM Nº 21 DE 08/11/2019","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":23,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1741344","numProcesso":"SEI-35/030/003695/2019","data":"2019-10-31","numDoc":"NA 2567","descricao":"Solicitação de homologação de inclusão de VTRs ( versa 87 )","setorDestino":"PM4","situacao":"PUBLICADO/ BRMB PM Nº 21 DE 08/11/2019","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":24,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 1743224","numProcesso":"SEI-35/030/003696/2019","data":"2019-10-31","numDoc":"NA 2568","descricao":"Solicitação de homologação de inclusão de VTRs ( versa MOTO )","setorDestino":"PM4","situacao":"PUBLICADO/ BRMB PM Nº 21 DE 08/11/2019","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":25,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 2312810","numProcesso":"SEI-35/030/004521/2019","data":"2019-12-12","numDoc":"NA 2855","descricao":"solicitação de resmas","setorDestino":"dabast","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":26,"origemAba":"Histórico 2019","tipoFluxo":"Expedido / Histórico","ano":"2019","numSei":"SEI nº 3007792","numProcesso":"SEI-35/104/000990/2019","data":"2019-02-03","numDoc":"NA 167","descricao":"INFORMAÇÃO PRESTA","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":27,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 3316975","numProcesso":"SEI-350030/000540/2020","data":"2020-02-18","numDoc":"NA 328","descricao":"Solicitação de homologação de inclusão de VTRs ( 54-9400 e 52-3245)","setorDestino":"PM4","situacao":"PUBLICADO/BRMB PM Nº 05 DE 16/03/2020","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":28,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 3364327","numProcesso":"SEI-350030/000571/2020","data":"2020-02-20","numDoc":"NA 357","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"DPAT","situacao":"HOMOLOGADO BOL PM Nº 088 DE 20/05/2020","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":29,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 3704079","numProcesso":"SEI-350030/000764/2020","data":"2020-03-12","numDoc":"NA 495","descricao":"Solicitação de homologação de inclusão de VTRs ( 55-1986 e 55-2163)","setorDestino":"PM4","situacao":"PUBLICADO/BRMB PM Nº 07 DE 03/04/2020","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":30,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 3786863","numProcesso":"SEI-350030/000800/2020","data":"2020-03-17","numDoc":"NA 513","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"DPAT","situacao":"HOMOLOGADO BOL PM Nº 088 DE 20/05/2020","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":31,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 4738927","numProcesso":"SEI-350030/001265/2020","data":"2020-08-18","numDoc":"NA 830","descricao":"Solicitação de homologação de inclusão de VTRs","setorDestino":"PM4","situacao":"AGUARDANDO ASS DO CEL","statusTag":"Pendente / Aguardando","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":32,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 5114690","numProcesso":"SEI-350030/001427/2020","data":"2020-06-03","numDoc":"NA 953","descricao":"ENVIO GUIA DE REMESSA PARA 7 BPM","setorDestino":"7 BPM","situacao":"ENCAMINHADO PARA 7 BPM","statusTag":"Em Tramitação","categoria":"Transferência / Guia de Remessa","prazo":"","prioridade":"Normal","obs":""},{"id":33,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 5180718","numProcesso":"SEI-350030/001451/2020","data":"2020-06-05","numDoc":"NA 957","descricao":"Solicitação de homologação de descarga de VTRs.","setorDestino":"12 BPM","situacao":"PLUBICADO / BRMB Nº 12 DE 15/07/2020","statusTag":"Em Tramitação","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":34,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 5429337","numProcesso":"SEI-350030/001547/2020","data":"2020-06-17","numDoc":"NA 1051","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"12 BPM","situacao":"HOMOLOGADO BOL PM Nº 178 - 28/09/2020","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":35,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 6378045","numProcesso":"SEI-350030/001881/2020","data":"2020-07-21","numDoc":"NA 1353","descricao":"SOLICITAÇÃO DE AUTORIZAÇÃO AR CONDICIONADO","setorDestino":"dapt","situacao":"AGUARDANDO ASS DO CEL","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":36,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 7000290","numProcesso":"SEI-350030/002108/2020","data":"2020-08-10","numDoc":"NA 1545","descricao":"Remessa de Documentos ( Anexos I, IV e IX da IN AGE 41).","setorDestino":"DPAT","situacao":"AGUARDANDO RESPOSTA DAPT","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":37,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 7009411","numProcesso":"SEI-350030/002110/2020","data":"2020-08-10","numDoc":"NA 1546","descricao":"Remessa de Documentos (Anexos de Reavaliação)","setorDestino":"dpat","situacao":"AGURADAND RESPOSTA DPAT","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":38,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 8456154","numProcesso":"SEI-350030/002618/2020","data":"2020-09-22","numDoc":"NA 1900","descricao":"Envio de Planilha - Cadastro dos Bens Imobiliário","setorDestino":"DPAT","situacao":"AGUARDANDO RESPOSTA DAPT","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":39,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 8733151","numProcesso":"SEI-350104/000651/2020","data":"2020-09-29","numDoc":"NA 1938","descricao":"REMESSA DE DOCUMENTO ( DEPRECIAÇÃO )","setorDestino":"DPAT","situacao":"AGUARDANDO RESPOSTA DAPT","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":40,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 8921824","numProcesso":"SEI-350030/002708/2020","data":"2020-10-05","numDoc":"Nº1979","descricao":"Mapa Carga","setorDestino":"dapt","situacao":"AGUARDANDO RESPOSTA DAPT","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":41,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 9386859","numProcesso":"SEI-35/104/000961/2019","data":"2020-10-19","numDoc":"Nº 2081","descricao":"INFORMAÇÃO PRESTA ( Refrigeradores )","setorDestino":"dpat","situacao":"enviado","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":42,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 10272896","numProcesso":"SEI-350030/003009/2020","data":"2020-11-12","numDoc":"","descricao":"APRESENTAÇÃO 1 TEM MARCOS BRAGA","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":43,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 10558729","numProcesso":"nº SEI-350030/003047/2020","data":"2020-11-19","numDoc":"","descricao":"solicitação de material de escritorio","setorDestino":"","situacao":"aguardando assinatura do cel","statusTag":"Pendente / Aguardando","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":44,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 10847509","numProcesso":"SEI-350030/003104/2020","data":"2020-11-26","numDoc":"","descricao":"Remessa de Documentos (Anexos de Reavaliação) - 2020","setorDestino":"DPAT","situacao":"aguardando assinatura do cel","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":45,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 10848306","numProcesso":"SEI-350030/003105/2020","data":"2020-11-26","numDoc":"","descricao":"Remessa de Documentos ( Anexos I, IV e IX da IN AGE 41, IN 42 E DELIBERAÇÃO 278","setorDestino":"DPAT","situacao":"aguardando assinatura do cel","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":46,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 9397050","numProcesso":"SEI-350109/001685/2020","data":"2020-10-19","numDoc":"Nº2087","descricao":"Informação Presta","setorDestino":"P/4 HPM/NIT","situacao":"OK","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":47,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 11169910","numProcesso":"SEI-350030/003177/2020","data":"2020-12-04","numDoc":"SEI Nº2496","descricao":"processo de desfazimento","setorDestino":"dpat","situacao":"","statusTag":"Sem Status Definido","categoria":"Desfazimento / Baixa","prazo":"","prioridade":"Normal","obs":""},{"id":48,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 11171853","numProcesso":"SEI-350030/003180/2020","data":"2020-12-04","numDoc":"SEI Nº2499","descricao":"AJUSTE INICIAL DE BENS MÓVEIS ( REAVALIAÇÃO DE BENS )","setorDestino":"dpat","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":49,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 11274458","numProcesso":"SEI-350030/003206/2020","data":"2020-12-08","numDoc":"Nº2530","descricao":"DOCUMENTOS FALTANDO","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":50,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 11317516","numProcesso":"SEI-350030/003215/2020","data":"2020-12-09","numDoc":"","descricao":"REMESSA FAZ","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":51,"origemAba":"Histórico 2020","tipoFluxo":"Expedido / Histórico","ano":"2020","numSei":"SEI nº 11894616","numProcesso":"nº SEI-350030/003383/2020","data":"2020-12-23","numDoc":"Nº2692","descricao":"UNIFORME CABOS SOLDADOS","setorDestino":"DABAST","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":52,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 12925587","numProcesso":"SEI-350030/000233/2021","data":"2021-01-28","numDoc":"Nº154","descricao":"Solicitação Faz ( blindado)","setorDestino":"emg - pm4","situacao":"aguradando ass do cel","statusTag":"Pendente / Aguardando","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":53,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 15486481","numProcesso":"SEI-350030/000813/2021","data":"2021-04-08","numDoc":"Nº616","descricao":"Solicitação Faz doação","setorDestino":"dbast","situacao":"","statusTag":"Sem Status Definido","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":54,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 15849135","numProcesso":"SEI-350030/000905/2021","data":"2021-04-16","numDoc":"Nº699","descricao":"SOLICITAÇÃO DE MATERIAL ESCRITORIO","setorDestino":"dbast","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":55,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 16651867","numProcesso":"nº SEI-350030/001076/2021","data":"2021-05-06","numDoc":"Nº884","descricao":"Inclusão de Material - Verificação física - Achados","setorDestino":"dapt","situacao":"","statusTag":"Sem Status Definido","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":56,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 16776891","numProcesso":"SEI-350030/001114/2021","data":"2021-05-10","numDoc":"Nº909","descricao":"SOLICITAÇÃO DE MATERIAL ( LIXEIRA","setorDestino":"dbast","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":57,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 17983384","numProcesso":"SEI-350030/001534/2021","data":"2021-06-09","numDoc":"Nº1224","descricao":"SOLICITAÇÃO DE MATERIAL ESCRITORIO","setorDestino":"dbast","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":58,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 20021618","numProcesso":"SEI-350030/001927/2021","data":"","numDoc":"","descricao":"Solicitação de homologação de Inclusão de Material Permanente.","setorDestino":"dpat com erro","situacao":"Publicado EM BOL PM 082 30/12/21","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":59,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 20488510","numProcesso":"SEI-350030/002106/2021","data":"2021-08-04","numDoc":"","descricao":"Informação Presta - Dpat / Passagem de Comando Processos - ENVIADO","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":60,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"","numProcesso":"SEI-350030/002557/2021","data":"","numDoc":"","descricao":"Troca de Almoxarife.","setorDestino":"DESPACHADO / DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":61,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 21930993 ,26876717","numProcesso":"SEI-350030/002558/2021","data":"2021-09-09","numDoc":"","descricao":"Informação Presta - Dpat / Passagem de Comando Processos - FAZENDO comandante","setorDestino":"","situacao":"AGUARDANDO RESPOSTA DAPT","statusTag":"Pendente / Aguardando","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":62,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 22097776","numProcesso":"SEI-350030/002557/2021","data":"2021-09-09","numDoc":"","descricao":"Informação Presta - Dpat / Passagem de Comando Processos - TEM. EL HAGE","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":63,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 22555561","numProcesso":"SEI-350030/002794/2021","data":"2021-09-22","numDoc":"","descricao":"Remessa Faz AGENTE DE BENS MOVEIS DA UNIDADE ADMINISTRATIVA","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":64,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 22996963","numProcesso":"SEI-350030/002955/2021","data":"2021-10-01","numDoc":"","descricao":"SOLICITAÇÃO DE RESMAS","setorDestino":"DBAST","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":65,"origemAba":"Histórico 2021","tipoFluxo":"Expedido / Histórico","ano":"2021","numSei":"SEI nº 25949447","numProcesso":"SEI-350030/003822/2021","data":"2021-12-08","numDoc":"","descricao":"Solicitação de homologação de Inclusão de Material Permanente.(DGS)","setorDestino":"","situacao":"AGUARDANDO PUBLICAÇÃO EM BOL PM","statusTag":"Pendente / Aguardando","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":66,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"SEI nº 27308748","numProcesso":"SEI-350030/000173/2022","data":"2022-01-11","numDoc":"","descricao":"Solicitação de homologação de Inclusão de Material Permanente.(DPAT) - IMPRESSORAS E SMART TV","setorDestino":"DPAT","situacao":"HOMOLOGAÇÃO DA SMART TV PELA DPAT / E ENVIAR PARA HOMOLOGAR AS IMPRESSORAS PARA CETIC","statusTag":"Em Tramitação","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":67,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2020","numSei":"SEI nº 27556714","numProcesso":"SEI-350030/003049/2020","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS 2017","setorDestino":"DPAT","situacao":"ATRIBUIDO MAJOR PACHECO","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":68,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2020","numSei":"","numProcesso":"SEI-350030/003103/2020","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS 2019","setorDestino":"DPAT","situacao":"ATRIBUIDO MAJOR PACHECO","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":69,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2020","numSei":"","numProcesso":"SEI-350030/003105/2020","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS 2020","setorDestino":"DPAT","situacao":"ATRIBUIDO MAJOR PACHECO","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":70,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"SEI nº 27671333","numProcesso":"SEI-350030/000305/2022","data":"","numDoc":"","descricao":"Informação presta Major Pacheco","setorDestino":"Major P4","situacao":"enviado ao major p4","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":71,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/000421/2022","data":"","numDoc":"","descricao":"SOLICITAÇÃO DE FARDAMENTO","setorDestino":"DBAST","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":72,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"SEI nº 29058985","numProcesso":"SEI-350030/000718/2022","data":"","numDoc":"","descricao":"Solicitação de homologação de Inclusão de Material Permanente.(DGS)","setorDestino":"DGS","situacao":"AGUARDANDO HOMOLOGAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Alta","obs":""},{"id":73,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"SEI nº 29752001","numProcesso":"SEI-350030/000975/2022","data":"","numDoc":"","descricao":"Solicitação de homologação de Inclusão de Material Permanente.(CETIC","setorDestino":"CETIC","situacao":"AGUARDANDO HOMOLOGAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Alta","obs":""},{"id":74,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"SEI nº 29770887","numProcesso":"SEI-350030/000984/2022","data":"","numDoc":"","descricao":"SOLICITAÇÃO DE RESMAS","setorDestino":"dbast","situacao":"pediu par aguarda publicação em bol","statusTag":"Pendente / Aguardando","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Alta","obs":""},{"id":75,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/000471/2022","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS 2021","setorDestino":"obices dpat","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":76,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/001468/2022","data":"","numDoc":"","descricao":"prestação de bem moveis","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":77,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/001507/2022","data":"","numDoc":"","descricao":"FAZENDO PRESTAÇÃO DE CONTAS 2021","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":78,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/001600/2022","data":"","numDoc":"","descricao":"temo do nada consta cel guerra","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":79,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"31296412","numProcesso":"SEI-350030/000471/2022","data":"2022-02-03","numDoc":"","descricao":"Prestação de Contas de Bens Móveis - 2021.","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":80,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/001864/2022","data":"","numDoc":"","descricao":"DESFAZIMENTO EL HAGE","setorDestino":"2022 DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Desfazimento / Baixa","prazo":"","prioridade":"Normal","obs":""},{"id":81,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/002727/2022","data":"","numDoc":"","descricao":"prestação de contas consumo 2021","setorDestino":"dabast","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":82,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"34213696","numProcesso":"SEI-350030/002738/2022","data":"","numDoc":"","descricao":"solicitação de resmas","setorDestino":"dbast","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":83,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350104/000724/2022","data":"","numDoc":"","descricao":"depreciação mensal e anexo IN 41","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":84,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2021","numSei":"","numProcesso":"SEI-350169/002468/2021","data":"","numDoc":"","descricao":"","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":85,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/003190/2022","data":"","numDoc":"","descricao":"enviar in 42","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":86,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"37296821","numProcesso":"SEI-350030/003839/2022","data":"2022-08-04","numDoc":"","descricao":"solicitação de cadeiras","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":87,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/003908/2022","data":"","numDoc":"","descricao":"depreciação mensal e anexo IN 41 - JULHO","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":88,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"Processo nº SEI-350030/004259/2022","data":"","numDoc":"","descricao":"informação presta","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":89,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/004058/2022","data":"","numDoc":"","descricao":"","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":90,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"40618357","numProcesso":"SEI-350030/005027/2022","data":"2022-10-04","numDoc":"","descricao":"Anexo I - IN - 41 - Demonstrativo da Movimentação dos Bens Móveis de Agosto e Setembro de 2022","setorDestino":"dpat","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":91,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005028/2022","data":"2022-10-04","numDoc":"","descricao":"Planilhas de Depreciação Mensal de 2022 dos meses de Agosto e Setembro","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":92,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005129/2022","data":"2022-10-07","numDoc":"","descricao":"SOLICITAÇÃO DE MATERIAL","setorDestino":"DABAST","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":93,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005473/2022","data":"","numDoc":"","descricao":"Solicitação - FAZ - login e senha sisab","setorDestino":"DABAST","situacao":"ENVIADO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":94,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"41735928 ,41737519 ,41881344,41874239","numProcesso":"SEI-350030/005480/2022","data":"2022-10-26","numDoc":"","descricao":"inclusão de ESTANTES","setorDestino":"DPAT","situacao":"Ocorreu a publicação da homologação de inclusão no Bol PM n° 130 de 14.07.23","statusTag":"Em Tramitação","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":95,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005487/2022","data":"","numDoc":"","descricao":"solictação de aguas","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":96,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005532/2022","data":"2022-10-28","numDoc":"","descricao":"SOLICTAÇÃO HOMOLOGAÇÃO - FREEZER","setorDestino":"dpat","situacao":"Foi publicada a homologação de inclusão no Bol PM n° 130 de 14.07.23","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":97,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"x","data":"2022-11-01","numDoc":"","descricao":"SOLICTAÇÃO HOMOLOGAÇÃO PM4 FAZENDO","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":98,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005884/2022","data":"2022-11-16","numDoc":"","descricao":"Infomação - Presta - TROCA DE COMANDANTE","setorDestino":"dpat","situacao":"ok","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":99,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005983/2022","data":"","numDoc":"","descricao":"Infomação - Presta - TROCA DE agente de bens movéis","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Passagem / Designação / Pessoal","prazo":"","prioridade":"Normal","obs":""},{"id":100,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/005990/2022","data":"","numDoc":"","descricao":"reavaliação","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":101,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/004259/2022","data":"2022-12-01","numDoc":"","descricao":"INCLUSÃO rumb","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":102,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"43590675","numProcesso":"SEI-350030/006241/2022","data":"2022-12-01","numDoc":"","descricao":"RESTITUIÇÃO","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":103,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"38949821","numProcesso":"SEI-350030/006307/2022","data":"2022-12-07","numDoc":"","descricao":"ENTREGA DE ANEXOS II e III da in 42 - 2022 DBAST","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":104,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"SEI nº 45394931","numProcesso":"SEI-350030/006409/2022","data":"","numDoc":"","descricao":"TENDAS - SOLICITAÇÃO HOMOLOGAÇÃO","setorDestino":"","situacao":"solicitado pedido de republicação de bol int por incorreeção","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":105,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/006480/2022","data":"","numDoc":"","descricao":"solicitação de beliches","setorDestino":"","situacao":"fazer processo para inlcuir em carga","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":106,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/006594/2022","data":"","numDoc":"","descricao":"solicitação de documentação","setorDestino":"pm4","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":107,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350030/006749/2022","data":"","numDoc":"","descricao":"ARROLAMENTO 2022","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":108,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"45243714","numProcesso":"SEI-350030/000057/2023","data":"","numDoc":"","descricao":"solicitação de resmas 2022","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":109,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/000524/2023","data":"","numDoc":"","descricao":"solicitação de resmas 2023","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":110,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/001894/2023","data":"","numDoc":"","descricao":"solicitação de inv","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":111,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/001508/2023","data":"","numDoc":"","descricao":"reavaliação rumb","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":112,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"SEI nº 52234489","numProcesso":"SEI-350030/002615/2023","data":"2023-05-18","numDoc":"Nº2239","descricao":"PRESTAÇÃO DE CONTAS CONSUMO 2022","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":113,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/002512/2023","data":"2023-05-15","numDoc":"Nº2123","descricao":"prestação de contas consumo 2021","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":114,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI Nº 52256120","data":"2023-05-18","numDoc":"","descricao":"SOLICITAÇÃO DE RESMA","setorDestino":"dabast","situacao":"","statusTag":"Sem Status Definido","categoria":"Material de Consumo / Fardamento","prazo":"","prioridade":"Normal","obs":""},{"id":115,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"Processo nº SEI-350030/002738/2023","data":"","numDoc":"","descricao":"solicitação de homologação dgtic","setorDestino":"dgtic","situacao":"aguardando assinatura do do comandante","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":116,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"SEI nº 54837531","numProcesso":"SEI-350030/001115/2023","data":"2023-06-30","numDoc":"2987","descricao":"TROCA DE BENS MÓVEIS 2023","setorDestino":"","situacao":"AGUARDANDO HOMOLOGAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":117,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"SEI nº 57634468","numProcesso":"SEI-350030/004173/2023","data":"2023-08-14","numDoc":"3736","descricao":"INCLUSÃO DE MATERIAL - ARCONDICIONADOS","setorDestino":"","situacao":"aguardando assinatura do do comandante","statusTag":"Pendente / Aguardando","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Alta","obs":""},{"id":118,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/004174/2023","data":"2023-08-14","numDoc":"3737","descricao":"solicitação de homologação cama","setorDestino":"","situacao":"ENVIADO PARA DPAT HOMOLOGAÇÃO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":119,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/004176/2023","data":"2023-08-14","numDoc":"3740","descricao":"solicitação de homologação de caixa","setorDestino":"","situacao":"HOMOLOGADO BOL 184-02/10/23","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":120,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/004208/2023","data":"","numDoc":"","descricao":"solicitação de homologação de circuito interno","setorDestino":"","situacao":"AGUARDANDO HOMOLOGAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":121,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/004360/2023","data":"","numDoc":"","descricao":"solicitação de homologação BANCADA","setorDestino":"","situacao":"ENVIADO PARA DPAT HOMOLOGAÇÃO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":122,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"SEI-350169/003525/2022","data":"","numDoc":"","descricao":"MOVIMENTAÇÕES DE BENS ENTRE UNIDADES","setorDestino":"","situacao":"AGUARDANDO PUBLICAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":123,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/004627/2023","data":"","numDoc":"","descricao":"solicitação de homologação VENTILADORES","setorDestino":"","situacao":"AGUARDANDO HOMOLOGAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":124,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/005453/2023","data":"","numDoc":"","descricao":"Homologação de movimentação de carga - CFAP","setorDestino":"","situacao":"FAZNEDO","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":125,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/005755/2023","data":"","numDoc":"2023-11-03 00:00:00","descricao":"Homologação de INCLUSÃO DE VTR DUSTER I","setorDestino":"","situacao":"pm4","statusTag":"Em Tramitação","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":126,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/005744/2023","data":"","numDoc":"2023-11-03 00:00:00","descricao":"Homologação de INCLUSÃO DE VTR triton l 200","setorDestino":"","situacao":"pm 4","statusTag":"Em Tramitação","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":127,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/005787/2023","data":"","numDoc":"2023-11-06 00:00:00","descricao":"Homologação de INCLUSÃO DE VTR 40-2870","setorDestino":"","situacao":"pm4","statusTag":"Em Tramitação","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":128,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/005685/2023","data":"","numDoc":"2023-11-08 00:00:00","descricao":"Homologação de INCLUSÃO DE VTR 55-0898","setorDestino":"","situacao":"pm 4","statusTag":"Em Tramitação","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":129,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/005978/2023","data":"","numDoc":"2023-11-14 00:00:00","descricao":"solicitação de homologação COMPUTADOR 6 CIA","setorDestino":"AGUARDANDO BOLETIM REPUBLICADO","situacao":"DGTIC","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":130,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/006069/2023","data":"","numDoc":"","descricao":"DESFAZIMENTO DE ARMAMENTO","setorDestino":"","situacao":"PM4","statusTag":"Em Tramitação","categoria":"Desfazimento / Baixa","prazo":"","prioridade":"Normal","obs":""},{"id":131,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/006184/2023","data":"","numDoc":"","descricao":"ARMARIO , MESA E CADEIRA INCLUSÃ MARIA DA PENHA","setorDestino":"","situacao":"ATRIBUIDO AO TEM CRISTIANO","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":132,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/006273/2023 - SEI-350030/006366/2023 - VALENDO -> SEI-350023/014549/2024","data":"","numDoc":"2023-11-29 00:00:00","descricao":"solicitação de movimentação homologaçaõ","setorDestino":"","situacao":"fazendo","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":133,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/006459/2023","data":"","numDoc":"","descricao":"FILTRO- 2023","setorDestino":"","situacao":"ENVIADO PARA DPAT HOMOLOGAÇÃO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":134,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/006468/2023","data":"","numDoc":"","descricao":"VIDROS , BUFFET E CADEIRAS - 2023","setorDestino":"","situacao":"ENVIADO PARA DPAT HOMOLOGAÇÃO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":135,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2022","numSei":"","numProcesso":"ARROLAMENTO IN 42","data":"","numDoc":"","descricao":"SEI-350023/002572/2024","setorDestino":"","situacao":"DBAST","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":136,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/003115/2024","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS 2023 DPAT","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":137,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/005352/2024","data":"","numDoc":"","descricao":"AVERIGUAÇÃO","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":138,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2023","numSei":"","numProcesso":"SEI-350030/006366/2023","data":"","numDoc":"","descricao":"remanejamento cfap","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":139,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"nº SEI-350023/013347/2024","data":"","numDoc":"","descricao":"INCLUSÃO VENTILADORES - RANCHO","setorDestino":"","situacao":"ENVIADO PARA DPAT HOMOLOGAÇÃO","statusTag":"Concluído / Publicado","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":140,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/014603/2024","data":"","numDoc":"","descricao":"INCLUSÃO DE CADEIRAS","setorDestino":"","situacao":"APROVADO NA DPAT","statusTag":"Em Tramitação","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":141,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/014827/2024","data":"","numDoc":"","descricao":"solicitação de documentação cadeiras 2024","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":142,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/014549/2024","data":"","numDoc":"","descricao":"remanejamento cfap - correto","setorDestino":"","situacao":"AGUARDANDO PUBLICAÇÃO","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":143,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/018428/2024","data":"","numDoc":"","descricao":"inclusão de fogão","setorDestino":"","situacao":"APROVADO NA DPAT","statusTag":"Em Tramitação","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":144,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/009935/2024","data":"","numDoc":"","descricao":"CADASTRO DO CMD","setorDestino":"","situacao":"OK","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":145,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"350023/022630/2024","data":"","numDoc":"","descricao":"ARMARIO DE AÇO","setorDestino":"","situacao":"APROVADO NA DPAT","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":146,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"350023/022642/2024","data":"","numDoc":"","descricao":"FORNO 4 CAMARAS","setorDestino":"","situacao":"APROVADO NA DPAT","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":147,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"350023/022646/2024","data":"","numDoc":"","descricao":"tv 55 polegadas","setorDestino":"","situacao":"obice","statusTag":"Pendente / Aguardando","categoria":"Outros Processos","prazo":"","prioridade":"Alta","obs":""},{"id":148,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"350023/022648/2024","data":"","numDoc":"","descricao":"sofá","setorDestino":"","situacao":"APROVADO NA DPAT","statusTag":"Em Tramitação","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":149,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"350023/023205/2024","data":"","numDoc":"","descricao":"transferência vtr 55-2416","setorDestino":"","situacao":"HOMOLOGADOR EM BRMB Nº 04 - 07/2/25","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":150,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2024","numSei":"","numProcesso":"SEI-350023/023001/2024","data":"","numDoc":"","descricao":"solicitação atualização sisab","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":151,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2025","numSei":"","numProcesso":"SEI-350023/001352/2025","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS IMÓVEIS DPAT","setorDestino":"DPAT","situacao":"ATRIBUIDO MAJ MORSE","statusTag":"Pendente / Aguardando","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":152,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2025","numSei":"","numProcesso":"SEI-350023/002921/2025","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS BENS EM ALMOXARIFADO","setorDestino":"DBAST","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":153,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2025","numSei":"","numProcesso":"SEI-350023/003553/2025","data":"","numDoc":"","descricao":"PRESTAÇÃO DE CONTAS BENS EM MÓVEIS","setorDestino":"DPAT","situacao":"","statusTag":"Sem Status Definido","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":154,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2025","numSei":"","numProcesso":"SEI-350023/007755/2025","data":"","numDoc":"","descricao":"Transferência vtr 40-1404","setorDestino":"ccpmerj","situacao":"","statusTag":"Sem Status Definido","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":155,"origemAba":"MEUS PROCESSOS SEI","tipoFluxo":"Meus Processos (12º BPM)","ano":"2025","numSei":"","numProcesso":"SEI-350023/007867/2025","data":"","numDoc":"","descricao":"sei de informção de inclusão","setorDestino":"","situacao":"","statusTag":"Sem Status Definido","categoria":"Inclusão / Doação / Achados","prazo":"","prioridade":"Normal","obs":""},{"id":156,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2019","numSei":"SEI nº 0457793","numProcesso":"SEI-35/070/000502/2019","data":"2019-04-17","numDoc":"","descricao":"REMESSA DE DOCUMENTO VIATURA 54-6228","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":157,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2020","numSei":"","numProcesso":"SEI-350030/003105/2020","data":"","numDoc":"","descricao":"REMESSA ANEXO IN 41 E DEPRECIAÇÃO","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":158,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2020","numSei":"","numProcesso":"350030/003105/2020","data":"","numDoc":"","descricao":"","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":159,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2020","numSei":"","numProcesso":"SEI-350030/003103/2020","data":"","numDoc":"","descricao":"Prestação de Contas 2019","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":160,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2021","numSei":"","numProcesso":"SEI-350169/002468/2021","data":"","numDoc":"","descricao":"anexx 2 e 3 in 42","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":161,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2021","numSei":"","numProcesso":"SEI-350486/001111/2021","data":"","numDoc":"","descricao":"número de inventário atribuído aos Equipamentos de Armazenamento de Dados (COBAT)","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":162,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2022","numSei":"","numProcesso":"SEI-350104/000724/2022","data":"","numDoc":"","descricao":"Depreciação 2022","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":163,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2023","numSei":"","numProcesso":"SEI-350169/000266/2023","data":"","numDoc":"","descricao":"Diretoria de Abastecimento","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":164,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2023","numSei":"","numProcesso":"SEI-350169/001435/2023","data":"","numDoc":"","descricao":"MAPA CARGA RANCHO","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":165,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2023","numSei":"SEI nº 53104628","numProcesso":"SEI-350030/002512/2023","data":"2023-06-02","numDoc":"","descricao":"ARROLAMENTO DE CONSUMO","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":166,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2023","numSei":"SEI nº 53106335","numProcesso":"SEI-350030/002615/2023","data":"2023-06-02","numDoc":"","descricao":"ARROLAMENTO DE CONSUMO","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Prestação de Contas / IN AGE 41","prazo":"","prioridade":"Normal","obs":""},{"id":167,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2023","numSei":"","numProcesso":"SEI-350087/000090/2023","data":"2023-06-21","numDoc":"","descricao":"TRANSFERENCIA DE VTR","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Viaturas (Inclusão/Descarga/Transf.)","prazo":"","prioridade":"Normal","obs":""},{"id":168,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2023","numSei":"","numProcesso":"SEI-350191/000231/2023","data":"","numDoc":"","descricao":"AR CONDICIONADO CAMERAS 1","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":169,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2022","numSei":"","numProcesso":"SEI-350191/000264/2022","data":"","numDoc":"","descricao":"","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""},{"id":170,"origemAba":"PROCESSO SEI RECEBIDOS","tipoFluxo":"Recebido","ano":"2024","numSei":"","numProcesso":"SEI-350023/014827/2024","data":"","numDoc":"","descricao":"Documentação Cadeiras","setorDestino":"12º BPM / Almoxarifado","situacao":"RECEBIDO","statusTag":"Concluído / Publicado","categoria":"Outros Processos","prazo":"","prioridade":"Normal","obs":""}],"modelos":[{"id":1,"numSei":"SEI nº 8957631","numProcesso":"SEI-350129/000609/2020","tipoModelo":"solicitação de doação","categoria":"Inclusão / Doação / Achados"},{"id":2,"numSei":"SEI nº 10135410","numProcesso":"SEI-350064/000760/2020","tipoModelo":"APRESENTAÇÃO","categoria":"Passagem / Designação / Pessoal"},{"id":3,"numSei":"SEI nº 10135410","numProcesso":"","tipoModelo":"Modelo de Referência SEI","categoria":"Outros Processos"},{"id":4,"numSei":"SEI nº 10522939","numProcesso":"Processo nº SEI-350022/003370/2020","tipoModelo":"SOLICITAÇÃO DE MATERIAL DE ESCRITORIO","categoria":"Material de Consumo / Fardamento"},{"id":5,"numSei":"SEI nº 13386384","numProcesso":"SEI-350114/000159/2021","tipoModelo":"solicitação de doação","categoria":"Inclusão / Doação / Achados"},{"id":6,"numSei":"","numProcesso":"SEI -350028/001781/2020","tipoModelo":"solicitação de desfazimento","categoria":"Desfazimento / Baixa"},{"id":7,"numSei":"","numProcesso":"SEI-350023/003292/2020","tipoModelo":"termo de verificação achados","categoria":"Inclusão / Doação / Achados"},{"id":8,"numSei":"SEI nº 9331541","numProcesso":"SEI-350057/001637/2020","tipoModelo":"termo de verificação achados","categoria":"Inclusão / Doação / Achados"},{"id":9,"numSei":"","numProcesso":"SEI-350129/000349/2021","tipoModelo":"troca de almoxarife","categoria":"Passagem / Designação / Pessoal"},{"id":10,"numSei":"","numProcesso":"SEI-350048/002658/2021","tipoModelo":"troca de almoxarife","categoria":"Passagem / Designação / Pessoal"},{"id":11,"numSei":"SEI nº 20873276","numProcesso":"SEI-350031/002418/2021","tipoModelo":"Modelo de Referência SEI","categoria":"Outros Processos"},{"id":12,"numSei":"SEI nº 22533069","numProcesso":"SEI-350024/001676/2021","tipoModelo":"AGENTE DE BENS MOVEIS","categoria":"Passagem / Designação / Pessoal"},{"id":13,"numSei":"SEI nº 22533215","numProcesso":"SEI-350135/002265/2021","tipoModelo":"Modelo de Referência SEI","categoria":"Outros Processos"},{"id":14,"numSei":"SEI nº 25238496","numProcesso":"SEI-350043/002016/2021","tipoModelo":"Inclusão de Material Permanente homologação (Achados) - solicitação","categoria":"Inclusão / Doação / Achados"},{"id":15,"numSei":"","numProcesso":"SEI-350188/000791/2021","tipoModelo":"Inclusão de Material Permanente homologação (Achados) - solicitação","categoria":"Inclusão / Doação / Achados"},{"id":16,"numSei":"SEI nº 26006934","numProcesso":"SEI-350035/000201/2021","tipoModelo":"Inserção de anexos comprobatórios - Ref. Prestação de Contas do Ano de 2018","categoria":"Prestação de Contas / IN AGE 41"},{"id":17,"numSei":"SEI nº 29550195","numProcesso":"SEI-350053/000635/2022","tipoModelo":"Movimentação de bem móvel - vtr","categoria":"Viaturas (Inclusão/Descarga/Transf.)"},{"id":18,"numSei":"SEI nº 21680417","numProcesso":"SEI-350026/003966/2021","tipoModelo":"INCLUSÃO DE MATERIAL PERMANENTE EM CARGA - HOMOLOGAÇÃO CETIC","categoria":"Inclusão / Doação / Achados"},{"id":19,"numSei":"","numProcesso":"SEI-350113/000900/2021","tipoModelo":"desfazimento","categoria":"Desfazimento / Baixa"},{"id":20,"numSei":"","numProcesso":"SEI-350047/000856/2022","tipoModelo":"desfazimento","categoria":"Desfazimento / Baixa"},{"id":21,"numSei":"","numProcesso":"SEI-350110/000616/2021","tipoModelo":"desfazimento","categoria":"Desfazimento / Baixa"},{"id":22,"numSei":"","numProcesso":"SEI-350072/001602/2021","tipoModelo":"desfazimento","categoria":"Desfazimento / Baixa"},{"id":23,"numSei":"","numProcesso":"SEI-350088/000070/2022","tipoModelo":"PRESTAÇÃO DE CONTAS","categoria":"Prestação de Contas / IN AGE 41"},{"id":24,"numSei":"","numProcesso":"","tipoModelo":"nota explicativa","categoria":"Outros Processos"},{"id":25,"numSei":"SEI nº 32980232","numProcesso":"Remessa Anexo II","tipoModelo":"Modelo de Referência SEI","categoria":"Outros Processos"},{"id":26,"numSei":"30926332","numProcesso":"SEI-350021/001080/2022","tipoModelo":"MODELO IN42 BENS EM ALMOXARIFADO","categoria":"Outros Processos"},{"id":27,"numSei":"","numProcesso":"SEI-350046/006750/2021","tipoModelo":"DESFAZIMENTO","categoria":"Desfazimento / Baixa"},{"id":28,"numSei":"","numProcesso":"SEI-350023/001695/2022","tipoModelo":"IN 41 APRESENTAÇÃO","categoria":"Prestação de Contas / IN AGE 41"},{"id":29,"numSei":"22251389","numProcesso":"SEI-350064/000826/2021","tipoModelo":"Modelo de Referência SEI","categoria":"Outros Processos"},{"id":30,"numSei":"","numProcesso":"SEI-350037/000814/2022","tipoModelo":"Movimentação de beNS MOVEIS","categoria":"Outros Processos"},{"id":31,"numSei":"","numProcesso":"SEI-350059/008435/2021","tipoModelo":"movimentação de bens 1","categoria":"Outros Processos"},{"id":32,"numSei":"","numProcesso":"SEI-350053/003548/2022","tipoModelo":"INCLUSÃO DE MATERIAL MODELO","categoria":"Inclusão / Doação / Achados"},{"id":33,"numSei":"37595406","numProcesso":"","tipoModelo":"TERMO DE RECEBIMENTO DE EXAME DE MATERIAL","categoria":"Material de Consumo / Fardamento"},{"id":34,"numSei":"37981967","numProcesso":"","tipoModelo":"FICHA DE RECEBIMENTO DE BEM MÓVEL","categoria":"Outros Processos"},{"id":35,"numSei":"38030315","numProcesso":"","tipoModelo":"Incorporação do Bem Móvel - Homologação","categoria":"Outros Processos"},{"id":36,"numSei":"41659542","numProcesso":"","tipoModelo":"Checklist de Inclusão/Entrada de Bens Móveis Permanentes","categoria":"Inclusão / Doação / Achados"},{"id":37,"numSei":"","numProcesso":"SEI-350046/011071/2022","tipoModelo":"IN 42 ALMOXARIFADO","categoria":"Outros Processos"},{"id":38,"numSei":"","numProcesso":"SEI-350108/003465/2022","tipoModelo":"TROCA DE DIRETOR","categoria":"Outros Processos"},{"id":39,"numSei":"SEI nº 52019575","numProcesso":"","tipoModelo":"Checklist de BENS CONSUMO","categoria":"Outros Processos"},{"id":40,"numSei":"","numProcesso":"SEI-350025/003718/2024","tipoModelo":"modelo de desfazimento de bens","categoria":"Desfazimento / Baixa"},{"id":41,"numSei":"","numProcesso":"SEI-350189/001240/2023","tipoModelo":"modelos dpat","categoria":"Outros Processos"},{"id":42,"numSei":"","numProcesso":"SEI-350010/000664/2025","tipoModelo":"desfazmento 2025","categoria":"Outros Processos"},{"id":43,"numSei":"","numProcesso":"SEI-350014/026823/2025","tipoModelo":"processo dbast","categoria":"Outros Processos"},{"id":44,"numSei":"","numProcesso":"SEI-350014/029149/2025","tipoModelo":"PROCESSO DOAÇÃO","categoria":"Inclusão / Doação / Achados"}],"termos":[{"id":1,"tipoDoc":"Termo Oficial","numero":"009/2022","data":"","unidade":"12º BPM","descricao":"TENDAS","destino":"DPAT"},{"id":2,"tipoDoc":"Termo Oficial","numero":"010/2022","data":"","unidade":"12º BPM","descricao":"COMPUTADOR","destino":"DGTIC"},{"id":3,"tipoDoc":"Termo Oficial","numero":"011/2022","data":"","unidade":"12º BPM","descricao":"COMISSÃO DE VISTORIA E DESFAZIMENTO","destino":"DPAT"},{"id":4,"tipoDoc":"Termo Oficial","numero":"002/2023","data":"","unidade":"12º BPM","descricao":"TERMO DE RECEBIMENTO","destino":""},{"id":5,"tipoDoc":"Minuta / Exame","numero":"12-001/21","data":"2022-01-07","unidade":"12º BPM/ALMOX","descricao":"TERMO DE EXAME DE MATERIAL -VERIFICAÇÃO FÍSICA - ACHADOS","destino":"DPAT"}],"ticItens":[{"id":1,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15863","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":2,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15864","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":3,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15865","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":4,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15866","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":5,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15867","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":6,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15868","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":7,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15869","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":8,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15870","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":9,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15871","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":10,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15872","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":11,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15873","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":12,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15874","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":13,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15875","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":14,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15876","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":15,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15877","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":16,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15878","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":17,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 0003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15879","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":18,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15880","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":19,"descricao":"POSITIVO MASTER D4300 ROHS , ACOMPANHA WINDOWS 11 PRO 64 BITS","nf":"000072807 SERIE 003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":3522.77,"numInv":"15881","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":20,"descricao":"MONITOR LED 21.5\" LG 22BN550Y POSITIVO","nf":"000072807 SERIE 003","ne":"2022NE03855","origem":"CONTRATO","qtd":1,"valorUnit":860.57,"numInv":"15882","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 055 DE 23/03/23","bolInt":""},{"id":21,"descricao":"TECLADO","nf":"000072807 SERIE 003","ne":"2022NE03855","origem":"CONTRATO","qtd":10,"valorUnit":32.49,"numInv":"ACESSÓRIO","local":"","distribuicao":"","bolInt":""},{"id":22,"descricao":"MOUSE","nf":"000072807 SERIE 003","ne":"2022NE03855","origem":"CONTRATO","qtd":10,"valorUnit":13.28,"numInv":"ACESSÓRO","local":"","distribuicao":"","bolInt":""},{"id":23,"descricao":"VALOR TOTAL","nf":"","ne":"","origem":"","qtd":1,"valorUnit":44291.1,"numInv":"","local":"","distribuicao":"","bolInt":""},{"id":24,"descricao":"CÓDIGO CONTÁBIL: 1.2.3.1.1.01.43 (Equipamentos de TIC - Computadores)","nf":"","ne":"","origem":"","qtd":1,"valorUnit":0.0,"numInv":"","local":"","distribuicao":"","bolInt":""},{"id":25,"descricao":"UDP DATEN DC2A-T AMD R7 PRO 4750GE WIN10 PRO - Nº DE SÉRIE 01042019010009","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":1,"valorUnit":12870.29,"numInv":"15857","local":"TELEMÁTICA","distribuicao":"BOL PM Nº 036 DE 24/02/2023","bolInt":""},{"id":26,"descricao":"UDP DATEN DC2A-T AMD R7 PRO 4750GE WIN10 PRO - Nº DE SÉRIE 01042019010093","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":1,"valorUnit":12870.29,"numInv":"15858","local":"TELEMÁTICA","distribuicao":"","bolInt":""},{"id":27,"descricao":"MONITOR LED 28.3 PT WIDE 24P1U - Nº DE SÉRIE GNSM4XA007639","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":1,"valorUnit":1000.0,"numInv":"15859","local":"TELEMÁTICA","distribuicao":"","bolInt":""},{"id":28,"descricao":"MONITOR LED 28.3 PT WIDE 24P1U - Nº DE SÉRIE GNSM4XA000278","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":1,"valorUnit":1000.0,"numInv":"15860","local":"TELEMÁTICA","distribuicao":"","bolInt":""},{"id":29,"descricao":"MONITOR LED 28.3 PT WIDE 24P1U - Nº DE SÉRIE GNSM4XA007664","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":1,"valorUnit":1000.0,"numInv":"15861","local":"TELEMÁTICA","distribuicao":"","bolInt":""},{"id":30,"descricao":"MONITOR LED 28.3 PT WIDE 24P1U - Nº DE SÉRIE GNSM4XA000293","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":1,"valorUnit":1000.0,"numInv":"15862","local":"TELEMÁTICA","distribuicao":"","bolInt":""},{"id":31,"descricao":"TECLADO PT USB ABTN2","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":2,"valorUnit":28.54,"numInv":"ACESSÓRIO","local":"TELEMÁTICA","distribuicao":"","bolInt":""},{"id":32,"descricao":"MOUSE USB OPTICO PT 1000DPI","nf":"NF-e nº 59918","ne":"2022NE03853","origem":"SEI-350487/000663/2023 - NF Nº 000059918 (47420740)","qtd":2,"valorUnit":13.17,"numInv":"ACESSÓRIO","local":"TELEMÁTICA","distribuicao":"","bolInt":""}]};
+const STORAGE_KEY = 'controle_processos_sei_12bpm_v1';
+
+let db = {
+  processos: [],
+  modelos: [],
+  termos: [],
+  ticItens: []
+};
+
+function carregarDados() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.processos)) {
+        db = parsed;
+        return;
+      }
+    }
+  } catch (e) {}
+  db = JSON.parse(JSON.stringify(INITIAL_SEI_BUNDLE));
+  salvarLocal();
+}
+
+function salvarLocal() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+}
+
+function toast(msg) {
+  const el = document.getElementById('toastMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
+}
+
+function copiarTexto(txt) {
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => toast('📋 Copiado: ' + txt));
+}
+
+function mudarAba(idAba, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById(idAba).classList.remove('hidden');
+  btn.classList.add('active');
+}
+
+function formatarDataBR(iso) {
+  if (!iso || iso.length < 10) return iso || '—';
+  const [y, m, d] = iso.slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function formatarMoeda(v) {
+  return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function badgeStatus(tag) {
+  if (tag === 'Concluído / Publicado') return `<span class="badge b-green">✅ Concluído / Publicado</span>`;
+  if (tag === 'Pendente / Aguardando') return `<span class="badge b-amber">⏳ Pendente / Aguardando</span>`;
+  if (tag === 'Em Tramitação') return `<span class="badge b-blue">🔄 Em Tramitação</span>`;
+  return `<span class="badge b-gray">📝 Sem Status</span>`;
+}
+
+function popularFiltros() {
+  const anos = [...new Set(db.processos.map(p => p.ano).filter(Boolean))].sort().reverse();
+  const selAno = document.getElementById('filtroAno');
+  const valAnoAtual = selAno.value;
+  selAno.innerHTML = '<option value="">Todos os Anos</option>' + anos.map(a => `<option value="${a}">${a}</option>`).join('');
+  selAno.value = valAnoAtual;
+
+  const cats = [...new Set(db.processos.map(p => p.categoria).filter(Boolean))].sort();
+  const selCat = document.getElementById('filtroCategoria');
+  const valCatAtual = selCat.value;
+  selCat.innerHTML = '<option value="">Todas as Categorias</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  selCat.value = valCatAtual;
+
+  const setores = [...new Set(db.processos.map(p => p.setorDestino).filter(Boolean))].sort();
+  document.getElementById('listaSetores').innerHTML = setores.map(s => `<option value="${s}">`).join('');
+}
+
+function atualizarKPIs(filtradosCount) {
+  document.getElementById('kpiTotal').textContent = db.processos.length;
+  document.getElementById('kpiExibindo').textContent = `Exibindo ${filtradosCount} processos`;
+  document.getElementById('kpiPendentes').textContent = db.processos.filter(p => p.statusTag === 'Pendente / Aguardando').length;
+  document.getElementById('kpiTramitacao').textContent = db.processos.filter(p => p.statusTag === 'Em Tramitação').length;
+  document.getElementById('kpiConcluidos').textContent = db.processos.filter(p => p.statusTag === 'Concluído / Publicado').length;
+  document.getElementById('kpiSemStatus').textContent = db.processos.filter(p => p.statusTag === 'Sem Status Definido').length;
+}
+
+function filtrarPorStatusRapido(status) {
+  document.getElementById('filtroStatus').value = status;
+  mudarAba('aba-lista', document.querySelector('nav.tabs button'));
+  renderizarTabela();
+}
+
+function limparFiltros() {
+  document.getElementById('filtroBusca').value = '';
+  document.getElementById('filtroOrigem').value = '';
+  document.getElementById('filtroAno').value = '';
+  document.getElementById('filtroStatus').value = '';
+  document.getElementById('filtroCategoria').value = '';
+  document.getElementById('filtroSetor').value = '';
+  renderizarTabela();
+}
+
+function renderizarTabela() {
+  const q = document.getElementById('filtroBusca').value.trim().toLowerCase();
+  const orig = document.getElementById('filtroOrigem').value;
+  const ano = document.getElementById('filtroAno').value;
+  const st = document.getElementById('filtroStatus').value;
+  const cat = document.getElementById('filtroCategoria').value;
+  const set = document.getElementById('filtroSetor').value.trim().toLowerCase();
+
+  const lista = db.processos.filter(p => {
+    if (orig && p.tipoFluxo !== orig) return false;
+    if (ano && p.ano !== ano) return false;
+    if (st && p.statusTag !== st) return false;
+    if (cat && p.categoria !== cat) return false;
+    if (set && !(p.setorDestino || '').toLowerCase().includes(set)) return false;
+    if (q) {
+      const hay = `${p.numProcesso} ${p.numSei} ${p.numDoc} ${p.descricao} ${p.setorDestino} ${p.situacao} ${p.obs}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  atualizarKPIs(lista.length);
+
+  const tbody = document.getElementById('tabelaProcessosCorpo');
+  tbody.innerHTML = lista.map(p => {
+    const procHtml = p.numProcesso
+      ? `<strong>${p.numProcesso}</strong> <button class="btn-copy" onclick="copiarTexto('${p.numProcesso.replace(/'/g, "\\'")}')" title="Copiar Nº Processo">📋</button>`
+      : '<span style="color:#94a3b8;">—</span>';
+    const docSei = [p.numSei, p.numDoc].filter(Boolean).join(' • ') || '—';
+    const prazoHtml = p.prazo ? `<div style="font-size:10.5px; color:#b91c1c; font-weight:600;">⏰ Prazo: ${formatarDataBR(p.prazo)}</div>` : '';
+    return `<tr>
+      <td><strong>${p.ano || '—'}</strong></td>
+      <td><span class="badge b-purple">${p.tipoFluxo}</span></td>
+      <td>${procHtml}</td>
+      <td>${docSei}</td>
+      <td style="white-space:nowrap;">${formatarDataBR(p.data)}</td>
+      <td>${p.categoria}</td>
+      <td>${p.descricao}${p.obs ? `<div style="font-size:11px; color:#475569;"><em>Obs: ${p.obs}</em></div>` : ''}</td>
+      <td><strong>${p.setorDestino || '—'}</strong></td>
+      <td>${p.situacao || '<span style="color:#94a3b8;">Sem despacho registrado</span>'}${prazoHtml}</td>
+      <td>${badgeStatus(p.statusTag)}</td>
+      <td class="center" style="white-space:nowrap;">
+        <button class="btn-outline btn-sm" onclick="editarProcesso(${p.id})" title="Editar / Atualizar Andamento">✏️ Editar</button>
+        <button class="btn-danger btn-sm" onclick="excluirProcesso(${p.id})" title="Excluir">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderizarKanban() {
+  const q = (document.getElementById('buscaKanban').value || '').trim().toLowerCase();
+  const cols = {
+    'Pendente / Aguardando': { el: document.getElementById('colKanbanPend'), cnt: document.getElementById('cntKanbanPend'), cls: 'pend', items: [] },
+    'Em Tramitação': { el: document.getElementById('colKanbanTram'), cnt: document.getElementById('cntKanbanTram'), cls: '', items: [] },
+    'Sem Status Definido': { el: document.getElementById('colKanbanSem'), cnt: document.getElementById('cntKanbanSem'), cls: 'sem', items: [] },
+    'Concluído / Publicado': { el: document.getElementById('colKanbanConc'), cnt: document.getElementById('cntKanbanConc'), cls: 'conc', items: [] }
+  };
+
+  db.processos.forEach(p => {
+    if (q) {
+      const hay = `${p.numProcesso} ${p.numSei} ${p.descricao} ${p.setorDestino} ${p.situacao}`.toLowerCase();
+      if (!hay.includes(q)) return;
+    }
+    const target = cols[p.statusTag] || cols['Sem Status Definido'];
+    target.items.push(p);
+  });
+
+  Object.values(cols).forEach(c => {
+    c.cnt.textContent = c.items.length;
+    c.el.innerHTML = c.items.map(p => `
+      <div class="k-card ${c.cls}">
+        <div class="k-card-top">
+          <span style="font-size:11px; font-weight:700; color:#1d4ed8;">${p.numProcesso || p.numSei || 'Sem Nº'}</span>
+          <span class="badge b-gray">${p.ano || '—'}</span>
+        </div>
+        <div class="k-card-title">${p.descricao}</div>
+        <div class="k-card-meta">
+          ${p.setorDestino ? `<span>📍 <strong>${p.setorDestino}</strong></span>` : ''}
+          ${p.situacao ? `<span>• ${p.situacao}</span>` : ''}
+        </div>
+        <div style="margin-top:7px; display:flex; gap:5px; justify-content:flex-end;">
+          ${p.numProcesso ? `<button class="btn-copy" onclick="copiarTexto('${p.numProcesso.replace(/'/g, "\\'")}')">📋 Copiar SEI</button>` : ''}
+          <button class="btn-outline btn-sm" onclick="editarProcesso(${p.id})">✏️ Atualizar</button>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function renderizarModelos() {
+  const q = (document.getElementById('buscaModelos').value || '').trim().toLowerCase();
+  const lista = db.modelos.filter(m => {
+    if (!q) return true;
+    return `${m.tipoModelo} ${m.numProcesso} ${m.numSei} ${m.categoria}`.toLowerCase().includes(q);
+  });
+  document.getElementById('tabelaModelosCorpo').innerHTML = lista.map((m, idx) => `
+    <tr>
+      <td>${idx + 1}</td>
+      <td><span class="badge b-blue">${m.categoria}</span></td>
+      <td><strong>${m.tipoModelo}</strong></td>
+      <td>${m.numProcesso ? `<strong>${m.numProcesso}</strong> <button class="btn-copy" onclick="copiarTexto('${m.numProcesso.replace(/'/g, "\\'")}')">📋</button>` : '—'}</td>
+      <td>${m.numSei ? `${m.numSei} <button class="btn-copy" onclick="copiarTexto('${m.numSei.replace(/'/g, "\\'")}')">📋</button>` : '—'}</td>
+      <td class="center"><button class="btn-danger btn-sm" onclick="excluirModelo(${m.id})">🗑️</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderizarTermos() {
+  document.getElementById('tabelaTermosCorpo').innerHTML = db.termos.map(t => `
+    <tr>
+      <td><span class="badge ${t.tipoDoc === 'Termo Oficial' ? 'b-green' : 'b-amber'}">${t.tipoDoc}</span></td>
+      <td><strong>${t.numero}</strong></td>
+      <td>${formatarDataBR(t.data)}</td>
+      <td>${t.unidade}</td>
+      <td>${t.descricao}</td>
+      <td><strong>${t.destino || '—'}</strong></td>
+      <td class="center"><button class="btn-danger btn-sm" onclick="excluirTermo(${t.id})">🗑️</button></td>
+    </tr>
+  `).join('');
+}
+
+function renderizarTic() { return;
+  const q = (document.getElementById('buscaTic').value || '').trim().toLowerCase();
+  const lista = db.ticItens.filter(it => {
+    if (!q) return true;
+    return `${it.descricao} ${it.nf} ${it.ne} ${it.origem} ${it.numInv} ${it.local} ${it.bolInt}`.toLowerCase().includes(q);
+  });
+  let totalGeral = 0;
+  const rows = lista.map(it => {
+    const sub = it.qtd * it.valorUnit;
+    totalGeral += sub;
+    return `<tr>
+      <td><strong>${it.descricao}</strong></td>
+      <td>${it.nf}</td>
+      <td>${it.ne}</td>
+      <td>${it.origem}</td>
+      <td class="center">${it.qtd}</td>
+      <td class="num">${formatarMoeda(it.valorUnit)}</td>
+      <td class="num"><strong>${formatarMoeda(sub)}</strong></td>
+      <td><span class="badge b-blue">${it.numInv}</span></td>
+      <td>${it.local}</td>
+      <td>${it.bolInt || it.distribuicao || '—'}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('tabelaTicCorpo').innerHTML = rows + `
+    <tr style="background:#e2e8f0; font-weight:700;">
+      <td colspan="6">TOTAL DOS EQUIPAMENTOS TIC EXIBIDOS</td>
+      <td class="num" style="color:#15803d;">${formatarMoeda(totalGeral)}</td>
+      <td colspan="3"></td>
+    </tr>
+  `;
+}
+
+// ================= MODAIS CRUD =================
+function abrirModalProcesso() {
+  document.getElementById('tituloModalProc').textContent = '➕ Cadastrar Novo Processo SEI';
+  document.getElementById('pId').value = '';
+  document.getElementById('pNumProc').value = 'SEI-350023/';
+  document.getElementById('pNumSei').value = '';
+  const hoje = new Date().toISOString().slice(0, 10);
+  document.getElementById('pData').value = hoje;
+  document.getElementById('pAno').value = hoje.slice(0, 4);
+  document.getElementById('pTipoFluxo').value = 'Meus Processos (12º BPM)';
+  document.getElementById('pCategoria').value = 'Inclusão / Doação / Achados';
+  document.getElementById('pDescricao').value = '';
+  document.getElementById('pDestino').value = 'DPAT';
+  document.getElementById('pStatusTag').value = 'Pendente / Aguardando';
+  document.getElementById('pPrazo').value = '';
+  document.getElementById('pSituacao').value = '';
+  document.getElementById('pObs').value = '';
+  document.getElementById('modalProcesso').classList.add('open');
+}
+
+function editarProcesso(id) {
+  const p = db.processos.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('tituloModalProc').textContent = `✏️ Editar Processo — ${p.numProcesso || p.numSei}`;
+  document.getElementById('pId').value = p.id;
+  document.getElementById('pNumProc').value = p.numProcesso || '';
+  document.getElementById('pNumSei').value = p.numSei || '';
+  document.getElementById('pData').value = p.data || '';
+  document.getElementById('pAno').value = p.ano || '';
+  document.getElementById('pTipoFluxo').value = p.tipoFluxo || 'Meus Processos (12º BPM)';
+  document.getElementById('pCategoria').value = p.categoria || 'Outros Processos';
+  document.getElementById('pDescricao').value = p.descricao || '';
+  document.getElementById('pDestino').value = p.setorDestino || '';
+  document.getElementById('pStatusTag').value = p.statusTag || 'Sem Status Definido';
+  document.getElementById('pPrazo').value = p.prazo || '';
+  document.getElementById('pSituacao').value = p.situacao || '';
+  document.getElementById('pObs').value = p.obs || '';
+  document.getElementById('modalProcesso').classList.add('open');
+}
+
+function atualizarAnoModal() {
+  const d = document.getElementById('pData').value;
+  if (d && d.length >= 4) document.getElementById('pAno').value = d.slice(0, 4);
+}
+
+function fecharModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function salvarProcesso() {
+  const desc = document.getElementById('pDescricao').value.trim();
+  const numProc = document.getElementById('pNumProc').value.trim();
+  if (!desc && !numProc) {
+    alert('Informe ao menos o Número do Processo SEI ou a Descrição.');
+    return;
+  }
+  const idVal = document.getElementById('pId').value;
+  const obj = {
+    id: idVal ? Number(idVal) : (db.processos.reduce((m, x) => Math.max(m, x.id), 0) + 1),
+    origemAba: document.getElementById('pTipoFluxo').value,
+    tipoFluxo: document.getElementById('pTipoFluxo').value,
+    ano: document.getElementById('pAno').value.trim() || '2026',
+    numProcesso: numProc,
+    numSei: document.getElementById('pNumSei').value.trim(),
+    data: document.getElementById('pData').value,
+    numDoc: '',
+    categoria: document.getElementById('pCategoria').value,
+    descricao: desc,
+    setorDestino: document.getElementById('pDestino').value.trim(),
+    statusTag: document.getElementById('pStatusTag').value,
+    prazo: document.getElementById('pPrazo').value,
+    situacao: document.getElementById('pSituacao').value.trim(),
+    obs: document.getElementById('pObs').value.trim()
+  };
+
+  if (idVal) {
+    const idx = db.processos.findIndex(x => x.id === Number(idVal));
+    if (idx >= 0) db.processos[idx] = { ...db.processos[idx], ...obj };
+    toast('✅ Processo atualizado com sucesso!');
+  } else {
+    db.processos.unshift(obj);
+    toast('✅ Novo processo SEI cadastrado!');
+  }
+  salvarLocal();
+  fecharModal('modalProcesso');
+  popularFiltros();
+  renderizarTabela();
+  renderizarKanban();
+}
+
+function excluirProcesso(id) {
+  if (!confirm('Deseja realmente excluir este processo do controle?')) return;
+  db.processos = db.processos.filter(x => x.id !== id);
+  salvarLocal();
+  popularFiltros();
+  renderizarTabela();
+  renderizarKanban();
+  toast('🗑️ Processo removido.');
+}
+
+function abrirModalModelo() {
+  document.getElementById('mTipo').value = '';
+  document.getElementById('mProc').value = 'SEI-350023/';
+  document.getElementById('mSei').value = '';
+  document.getElementById('modalModelo').classList.add('open');
+}
+
+function salvarModelo() {
+  const tipo = document.getElementById('mTipo').value.trim();
+  if (!tipo) { alert('Informe o tipo/assunto do modelo.'); return; }
+  db.modelos.unshift({
+    id: db.modelos.reduce((m, x) => Math.max(m, x.id), 0) + 1,
+    tipoModelo: tipo,
+    numProcesso: document.getElementById('mProc').value.trim(),
+    numSei: document.getElementById('mSei').value.trim(),
+    categoria: document.getElementById('mCat').value
+  });
+  salvarLocal();
+  fecharModal('modalModelo');
+  renderizarModelos();
+  toast('✅ Modelo SEI salvo!');
+}
+
+function excluirModelo(id) {
+  if (!confirm('Excluir este modelo de referência?')) return;
+  db.modelos = db.modelos.filter(x => x.id !== id);
+  salvarLocal();
+  renderizarModelos();
+}
+
+function abrirModalTermo() {
+  document.getElementById('tNum').value = '';
+  document.getElementById('tData').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('tDesc').value = '';
+  document.getElementById('modalTermo').classList.add('open');
+}
+
+function salvarTermo() {
+  const numero = document.getElementById('tNum').value.trim();
+  const descricao = document.getElementById('tDesc').value.trim();
+  if (!numero || !descricao) { alert('Informe o número e a descrição do termo.'); return; }
+  db.termos.unshift({
+    id: db.termos.reduce((m, x) => Math.max(m, x.id), 0) + 1,
+    tipoDoc: document.getElementById('tTipo').value,
+    numero,
+    data: document.getElementById('tData').value,
+    unidade: '12º BPM',
+    descricao,
+    destino: document.getElementById('tDest').value.trim()
+  });
+  salvarLocal();
+  fecharModal('modalTermo');
+  renderizarTermos();
+  toast('✅ Termo registrado!');
+}
+
+function excluirTermo(id) {
+  if (!confirm('Excluir este registro de termo?')) return;
+  db.termos = db.termos.filter(x => x.id !== id);
+  salvarLocal();
+  renderizarTermos();
+}
+
+// ================= BACKUP JSON & EXPORTAÇÃO EXCEL PROFISSIONAL =================
+function exportarBackupJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Backup_Processos_SEI_12BPM_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  toast('💾 Backup JSON exportado!');
+}
+
+function importarBackupJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (parsed && Array.isArray(parsed.processos)) {
+        db = parsed;
+        salvarLocal();
+        popularFiltros();
+        renderizarTudo();
+        toast('📂 Backup restaurado com sucesso!');
+      } else {
+        alert('Arquivo JSON inválido.');
+      }
+    } catch (err) {
+      alert('Erro ao ler backup: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function exportarExcelCompleto() {
+  try {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'Sistema SEI 12º BPM';
+
+    const estHeader = {
+      font: { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 },
+      fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F2537' } },
+      alignment: { vertical: 'middle', horizontal: 'center', wrapText: true },
+      border: { top: { style: 'thin' }, bottom: { style: 'thin' }, left: { style: 'thin' }, right: { style: 'thin' } }
+    };
+
+    const addStyledSheet = (nome, cols, rowsData) => {
+      const ws = wb.addWorksheet(nome);
+      ws.columns = cols;
+      const hr = ws.getRow(1);
+      hr.height = 26;
+      hr.eachCell(c => { c.font = estHeader.font; c.fill = estHeader.fill; c.alignment = estHeader.alignment; c.border = estHeader.border; });
+      rowsData.forEach((r, i) => {
+        const row = ws.addRow(r);
+        row.eachCell(c => {
+          c.border = { top: { style: 'thin', color: { argb: 'FFCBD5E1' } }, bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } }, left: { style: 'thin', color: { argb: 'FFCBD5E1' } }, right: { style: 'thin', color: { argb: 'FFCBD5E1' } } };
+          if (i % 2 === 1) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        });
+      });
+      ws.views = [{ state: 'frozen', ySplit: 1 }];
+      ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
+    };
+
+    addStyledSheet('MEUS PROCESSOS SEI', [
+      { header: 'Ano', key: 'ano', width: 8 },
+      { header: 'Fluxo / Aba', key: 'tipoFluxo', width: 22 },
+      { header: 'Nº Processo SEI', key: 'numProcesso', width: 26 },
+      { header: 'Nº Doc. SEI / NA', key: 'numSei', width: 20 },
+      { header: 'Data', key: 'data', width: 13 },
+      { header: 'Categoria', key: 'categoria', width: 28 },
+      { header: 'Descrição do Processo', key: 'descricao', width: 48 },
+      { header: 'Destino / Órgão', key: 'setorDestino', width: 20 },
+      { header: 'Status Geral', key: 'statusTag', width: 22 },
+      { header: 'Situação Detalhada', key: 'situacao', width: 42 },
+      { header: 'Prazo', key: 'prazo', width: 13 },
+      { header: 'Observações', key: 'obs', width: 30 }
+    ], db.processos);
+
+    addStyledSheet('SEI MODELOS', [
+      { header: 'Categoria', key: 'categoria', width: 28 },
+      { header: 'Tipo de Modelo', key: 'tipoModelo', width: 45 },
+      { header: 'Nº Processo SEI', key: 'numProcesso', width: 26 },
+      { header: 'Nº Documento SEI', key: 'numSei', width: 22 }
+    ], db.modelos);
+
+    addStyledSheet('TERMOS E MINUTAS', [
+      { header: 'Tipo', key: 'tipoDoc', width: 18 },
+      { header: 'Número', key: 'numero', width: 18 },
+      { header: 'Data', key: 'data', width: 13 },
+      { header: 'Unidade', key: 'unidade', width: 18 },
+      { header: 'Descrição', key: 'descricao', width: 48 },
+      { header: 'Destino', key: 'destino', width: 18 }
+    ], db.termos);
+
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Controle_Processos_SEI_12BPM_${new Date().toISOString().slice(0,10)}.xlsx`;
+    a.click();
+    toast('📥 Planilha Excel exportada com sucesso!');
+  } catch (err) {
+    alert('Erro ao exportar Excel: ' + err.message);
+  }
+}
+
+function renderizarTudo() {
+  renderizarTabela();
+  renderizarKanban();
+  renderizarModelos();
+  renderizarTermos();
+}
+
+carregarDados();
+popularFiltros();
+renderizarTudo();
+</script>
+</body>
+</html>
